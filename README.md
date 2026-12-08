@@ -9,7 +9,7 @@
 <h1 align="center">Cadence</h1>
 
 <p align="center">
-  <strong>Simple, calm Android habit tracker with monthly &amp; yearly day-box grids, progress graphs, daily notes, optional Google backup, and portable JSON / SVG export.</strong>
+  <strong>A Simple, calm Android habit tracker with monthly &amp; yearly day-box grids, progress graphs, daily notes, optional Google backup, and portable JSON / SVG export.</strong>
 </p>
 
 <p align="center">
