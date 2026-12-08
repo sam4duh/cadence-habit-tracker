@@ -16,6 +16,9 @@
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&logo=kotlin&logoColor=white" />
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" />
   <img alt="Min SDK 24" src="https://img.shields.io/badge/Min%20SDK-24-4D9E7A?style=flat-square&logo=android&logoColor=white" />
+  <a href="https://github.com/sam4duh/cadence-habit-tracker/releases/latest">
+    <img alt="Download APK" src="https://img.shields.io/github/v/release/sam4duh/cadence-habit-tracker?label=Download%20APK&style=flat-square&color=4D9E7A" />
+  </a>
   <img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-18191B?style=flat-square" />
 </p>
 
@@ -81,11 +84,28 @@
 │   │   ├── util/          # API-24+ DateKey calendar utility
 │   │   └── viewmodel/     # CadenceViewModel with daily auto-backup & display toggles
 │   └── res/               # Custom adaptive launcher icon, bundled TTF fonts, XML configs
+├── .github/workflows/
+│   └── release.yml        # Automated signed APK build & GitHub Release workflow
 ├── docs/images/           # README banner, app showcase, and icon assets
 ├── firebase-blueprint.json
 ├── firestore.rules
 └── firestore.test.js      # @firebase/rules-unit-testing security rules test suite
 ```
+
+---
+
+## Download APK
+
+Grab the latest installable Android `.apk` directly from the [GitHub Releases](https://github.com/sam4duh/cadence-habit-tracker/releases/latest) page.
+
+### Creating a New Release (Automated)
+
+The GitHub Actions workflow (`.github/workflows/release.yml`) automatically builds a signed APK and attaches `Cadence-<version>.apk` directly to GitHub Releases whenever you:
+
+- Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`), **or**
+- Click **Actions → Build & Release APK → Run workflow** inside GitHub.
+
+*(Optional: add `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` in GitHub Repository Secrets to sign with your own upload key; otherwise CI generates a signing key automatically.)*
 
 ---
 
