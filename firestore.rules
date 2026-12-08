@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidHabit(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
+             data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 64 &&
+             data.colorHex is int &&
+             data.targetPerDay is int && data.targetPerDay >= 1 && data.targetPerDay <= 99 &&
+             data.frequencyDays is list && data.frequencyDays.size() >= 1 && data.frequencyDays.size() <= 7 &&
+             data.frequencyDays[0] is int &&
+             data.archived is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000;
+    }
+
+    function isValidHabitEntry(data) {
+      return isValidId(data.habitId) &&
+             isValidDateStr(data.date) &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 999 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 1000));
+    }
+
+    function isValidDayNote(data, dateId) {
+      return isValidDateStr(data.date) &&
+             data.date == dateId &&
+             data.note is string && data.note.size() <= 2000 &&
+             (!('mood' in data) || (data.mood is string && data.mood.size() <= 32));
+    }
+
+    function isValidDailyBackup(data, backupId) {
+      return isValidDateStr(data.backupDate) &&
+             data.backupDate == backupId &&
+             data.habitCount is int && data.habitCount >= 0 && data.habitCount <= 10000 &&
+             data.entryCount is int && data.entryCount >= 0 && data.entryCount <= 100000 &&
+             data.dayNoteCount is int && data.dayNoteCount >= 0 && data.dayNoteCount <= 100000 &&
+             data.payloadJson is string && data.payloadJson.size() >= 2 && data.payloadJson.size() <= 900000;
+    }
+
+    match /users/{userId}/habits/{habitId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(habitId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(habitId) &&
+                       incoming().keys().hasAll(['name', 'iconName', 'colorHex', 'targetPerDay', 'frequencyDays', 'archived', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'description', 'iconName', 'colorHex', 'targetPerDay', 'frequencyDays', 'archived', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidHabit(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(habitId) &&
+                       isValidHabit(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'iconName', 'colorHex', 'targetPerDay', 'frequencyDays', 'archived', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(habitId);
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(entryId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll(['habitId', 'date', 'completedCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['habitId', 'date', 'completedCount', 'note', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidHabitEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidHabitEntry(incoming()) &&
+                       incoming().habitId == existing().habitId &&
+                       incoming().date == existing().date &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'note', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+
+    match /users/{userId}/dayNotes/{dateId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidDateStr(dateId);
+
+      allow create: if isOwner(userId) &&
+                       isValidDateStr(dateId) &&
+                       incoming().keys().hasAll(['date', 'note', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['date', 'note', 'mood', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDayNote(incoming(), dateId);
+
+      allow update: if isOwner(userId) &&
+                       isValidDateStr(dateId) &&
+                       isValidDayNote(incoming(), dateId) &&
+                       incoming().date == existing().date &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['note', 'mood', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidDateStr(dateId);
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidDateStr(backupId);
+
+      allow create: if isOwner(userId) &&
+                       isValidDateStr(backupId) &&
+                       incoming().keys().hasAll(['backupDate', 'habitCount', 'entryCount', 'dayNoteCount', 'payloadJson', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['backupDate', 'habitCount', 'entryCount', 'dayNoteCount', 'payloadJson', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidDailyBackup(incoming(), backupId);
+
+      allow update: if isOwner(userId) &&
+                       isValidDateStr(backupId) &&
+                       isValidDailyBackup(incoming(), backupId) &&
+                       incoming().backupDate == existing().backupDate &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['habitCount', 'entryCount', 'dayNoteCount', 'payloadJson', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidDateStr(backupId);
+    }
+  }
+}

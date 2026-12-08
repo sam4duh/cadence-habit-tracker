@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "Habit": {
+      "title": "Habit",
+      "description": "A user-defined habit with a Material vector icon, muted accent color, daily target count, and scheduled weekdays.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Habit display title (1-80 characters)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional habit intention or short subtitle (0-240 characters)."
+        },
+        "iconName": {
+          "type": "string",
+          "description": "Identifier key from the predefined Material vector icon catalog (1-64 characters)."
+        },
+        "colorHex": {
+          "type": "integer",
+          "description": "ARGB 32-bit color integer stored as a 64-bit integer."
+        },
+        "targetPerDay": {
+          "type": "integer",
+          "description": "Target completions per scheduled day (1-99)."
+        },
+        "frequencyDays": {
+          "type": "array",
+          "description": "Scheduled ISO day-of-week numbers (1=Monday..7=Sunday, 1-7 items)."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Whether the habit is archived while preserving historical stats."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index (0-10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on write."
+        }
+      },
+      "required": [
+        "name",
+        "iconName",
+        "colorHex",
+        "targetPerDay",
+        "frequencyDays",
+        "archived",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitEntry": {
+      "title": "HabitEntry",
+      "description": "A daily completion record and optional per-habit note for a specific habit and calendar date.",
+      "type": "object",
+      "properties": {
+        "habitId": {
+          "type": "string",
+          "description": "ID of the parent habit document."
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO local date string in YYYY-MM-DD format."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completions logged on this date (0-999)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional habit-specific daily reflection note (0-1000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on write."
+        }
+      },
+      "required": [
+        "habitId",
+        "date",
+        "completedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DayNote": {
+      "title": "DayNote",
+      "description": "A daily journal note attached to a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "ISO local date string in YYYY-MM-DD format."
+        },
+        "note": {
+          "type": "string",
+          "description": "Daily note text (0-2000 characters)."
+        },
+        "mood": {
+          "type": "string",
+          "description": "Optional minimal day tag such as focused, steady, tired, or rested."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on write."
+        }
+      },
+      "required": [
+        "date",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyBackup": {
+      "title": "DailyBackup",
+      "description": "A daily JSON snapshot backup of the user's habits, entries, and daily notes.",
+      "type": "object",
+      "properties": {
+        "backupDate": {
+          "type": "string",
+          "description": "ISO local date string in YYYY-MM-DD format."
+        },
+        "habitCount": {
+          "type": "integer",
+          "description": "Number of habits included in this snapshot."
+        },
+        "entryCount": {
+          "type": "integer",
+          "description": "Number of habit entries included in this snapshot."
+        },
+        "dayNoteCount": {
+          "type": "integer",
+          "description": "Number of daily notes included in this snapshot."
+        },
+        "payloadJson": {
+          "type": "string",
+          "description": "Serialized JSON export payload containing habits, entries, and day notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on write."
+        }
+      },
+      "required": [
+        "backupDate",
+        "habitCount",
+        "entryCount",
+        "dayNoteCount",
+        "payloadJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/habits/{habitId}": {
+      "schema": {
+        "$ref": "#/entities/Habit"
+      },
+      "description": "User-owned habits collection."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/HabitEntry"
+      },
+      "description": "User-owned daily habit completion entries and per-habit notes."
+    },
+    "/users/{userId}/dayNotes/{dateId}": {
+      "schema": {
+        "$ref": "#/entities/DayNote"
+      },
+      "description": "User-owned daily journal notes keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/DailyBackup"
+      },
+      "description": "User-owned daily cloud backup snapshots keyed by YYYY-MM-DD."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Cadence",
+  "description": "Minimal habit tracker with monthly and yearly completion grids, trend analytics, daily notes, Google account daily backup, and JSON/SVG import and export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
